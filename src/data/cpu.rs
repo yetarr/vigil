@@ -1,0 +1,76 @@
+use std::{fs::File, io::{Read, Result}, thread::sleep, time::Duration};
+
+const CPU_STAT_PATH: &str = "/proc/stat";
+const DELTA_WAIT_TIME_MILIS: u64 = 1000;
+
+pub struct CpuInfo {
+    user: usize,
+    nice: usize,
+    system: usize,
+    idle: usize,
+    iowait: usize,
+    irq: usize,
+    softirq: usize,
+    steal: usize,
+    guest: usize,
+    guest_nice: usize,
+}
+
+impl CpuInfo {
+    fn new(data: [usize; 10]) -> Self {
+        CpuInfo {
+            user: data[0],
+            nice: data[1],
+            system: data[2],
+            idle: data[3],
+            iowait: data[4],
+            irq: data[5],
+            softirq: data[6],
+            steal: data[7],
+            guest: data[8],
+            guest_nice: data[9],
+        }
+    }
+
+    fn total(&self) -> usize {
+        self.user + self.nice + self.system + self.idle + self.iowait +
+        self.irq + self.softirq + self.steal + self.guest + self.guest_nice
+    }
+
+    fn idle(&self) -> usize {
+        self.idle + self.iowait
+    }
+
+    pub fn usg_perc() -> Result<f64> {
+        let c1 = parse_stat(&read_stat_file()?);
+        let (t1, i1) = (c1.total(), c1.idle());
+        sleep(Duration::from_millis(DELTA_WAIT_TIME_MILIS));
+        let c2 = parse_stat(&read_stat_file()?);
+        let (t2, i2) = (c2.total(), c2.idle());
+
+        let delta_t = (t2 - t1) as f64;
+        let delta_i = (i2 - i1) as f64;
+        Ok(100.0 * (1.0 - (delta_i / delta_t)))
+    }
+}
+
+pub fn read_stat_file() -> Result<String> {
+    let mut file = File::open(CPU_STAT_PATH)?;
+    let mut cont = String::new();
+    file.read_to_string(&mut cont)?;
+    Ok(cont)
+}
+
+pub fn parse_stat(cont: &str) -> CpuInfo {
+    let mut data = [0usize; 10];
+    let cont = cont.lines().nth(0).expect("get first line of stat: UNKNOWN FORMAT");
+    if !cont.starts_with("cpu"){
+        panic!("parse stat file: UNKNOWN FORMAT");
+    }
+
+    let values = cont.replace("cpu", " ");
+    for (i, val) in values.trim().split(" ").enumerate() {
+        data[i] = val.parse().expect("parse stat value");
+    }
+    CpuInfo::new(data)
+}
