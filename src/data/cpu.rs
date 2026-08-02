@@ -32,15 +32,26 @@ impl CpuInfo {
         }
     }
 
+    /// Returns the total time of the cpu
     fn total(&self) -> usize {
         self.user + self.nice + self.system + self.idle + self.iowait +
         self.irq + self.softirq + self.steal + self.guest + self.guest_nice
     }
 
+    /// Returns the total idle time of the cpu
     fn idle(&self) -> usize {
         self.idle + self.iowait
     }
 
+    /// Computes the cpu usage percentage of the last second.
+    /// 
+    /// Reads /proc/stat two times, with one second delay in between,
+    /// then calculates the delta of both the total and idle times.
+    /// Using the formula, 100 * (1 - (total / idle)), 
+    /// obtains the cpu usage percentage.
+    /// 
+    /// # Returns
+    /// A f64 that represents the cpu usage in percentage
     pub fn usg_perc() -> Result<f64> {
         let c1 = parse_stat(&read_stat_file()?);
         let (t1, i1) = (c1.total(), c1.idle());
@@ -54,6 +65,7 @@ impl CpuInfo {
     }
 }
 
+/// Reads the contents inside /proc/stat
 pub fn read_stat_file() -> Result<String> {
     let mut file = File::open(CPU_STAT_PATH)?;
     let mut cont = String::new();
@@ -61,6 +73,15 @@ pub fn read_stat_file() -> Result<String> {
     Ok(cont)
 }
 
+/// Parses a string literal to CpuInfo.
+///
+/// Only the first line of the file is read.
+///
+/// # Arguments
+/// * `cont` - strign literal containing the contents of /proc/stat
+///
+/// # Returns
+/// Instance of CpuInfo
 pub fn parse_stat(cont: &str) -> CpuInfo {
     let mut data = [0usize; 10];
     let cont = cont.lines().nth(0).expect("get first line of stat: UNKNOWN FORMAT");

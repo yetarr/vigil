@@ -8,14 +8,18 @@ pub struct MemoryInfo {
     total: usize,
     free: usize,
     available: usize,
+    stotal: usize,
+    sfree: usize,
 }
 
 impl MemoryInfo {
-    fn new(total: usize, free: usize, available: usize) -> Self {
+    fn new(total: usize, free: usize, available: usize, stotal: usize, sfree: usize) -> Self {
         MemoryInfo { 
             total, 
             free, 
-            available 
+            available,
+            stotal,
+            sfree,
         }
     }
 }
@@ -30,17 +34,17 @@ pub fn read_mem_file() -> Result<String> {
 
 /// Parses a string literal to MemoryInfo.
 ///
-/// Only the first 3 lines of the file are read.
-///
 /// # Arguments
 /// * `cont` - strign literal containing the contents of /proc/meminfo
 ///
 /// # Returns
-/// MemoryInfo wrapped inside a result
+/// Instance of MemoryInfo
 pub fn parse_mem(cont: &str) -> MemoryInfo {
     let mut total = 0;
     let mut free = 0;
     let mut available = 0;
+    let mut stotal = 0;
+    let mut sfree = 0;
 
     for ln in cont.lines() {
         let (key, value) = ln.split_once(':').expect("split memory key-value");
@@ -51,9 +55,11 @@ pub fn parse_mem(cont: &str) -> MemoryInfo {
             "MemTotal" => total = mem,
             "MemFree" => free = mem,
             "MemAvailable" => available = mem,
+            "SwapTotal" => stotal = mem,
+            "SwapFree" => sfree = mem,
             _ => {}
         }
     }
 
-    MemoryInfo::new(total, free, available)
+    MemoryInfo::new(total, free, available, stotal, sfree)
 }
