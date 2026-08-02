@@ -33,20 +33,30 @@ fn read_mem_file() -> Result<String> {
 ///
 /// # Returns
 /// MemoryInfo wrapped inside a result
-fn parse_mem(cont: &str) -> Result<MemoryInfo> {
-    let mut ungrouped: [usize; 3] = [0; 3];
-    for (i, ln) in cont.lines().enumerate() {
-        if i >= NUM_MEM_INFO { break; }
-        let value = ln.split(":").last().expect("split memory key-value").trim();
-        let mem = value.split(" ").nth(0).expect("split memory value");
-        ungrouped[i] = mem.parse().expect("parse memory str value to usize");
+fn parse_mem(cont: &str) -> MemoryInfo {
+    let mut total = 0;
+    let mut free = 0;
+    let mut available = 0;
+
+    for ln in cont.lines() {
+        let (key, value) = ln.split_once(':').expect("split memory key-value");
+        let mem: usize = value.trim().split(' ').next().expect("split memory value").parse()
+            .expect("parse memory value");
+
+        match key {
+            "MemTotal" => total = mem,
+            "MemFree" => free = mem,
+            "MemAvailable" => available = mem,
+            _ => {}
+        }
     }
-    Ok(MemoryInfo::new(ungrouped[0], ungrouped[1], ungrouped[2]))
+
+    MemoryInfo::new(total, free, available)
 }
 
 fn main() -> Result<()> {
     let cont = read_mem_file()?;
-    let info = parse_mem(&cont)?;
+    let info = parse_mem(&cont);
     println!("{:?}", info);
     Ok(())
 }
