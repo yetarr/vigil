@@ -4,26 +4,47 @@ use std::io::Read;
 use crate::{Result, KB};
 
 const MEM_INFO_PATH: &str = "/proc/meminfo";
+const KB_TO_GB: u32 = 1048576;
 
-#[derive(Debug)] 
+#[derive(Debug)]
 pub struct MemoryInfo {
-    total: KB,
-    free: KB,
-    available: KB,
-    stotal: KB,
-    sfree: KB,
+    pub total: KB,
+    pub free: KB,
+    pub available: KB,
+    pub stotal: KB,
+    pub sfree: KB,
 }
 
 impl MemoryInfo {
     fn new(total: KB, free: KB, available: KB, stotal: KB, sfree: KB) -> Self {
-        MemoryInfo { 
-            total, 
-            free, 
+        MemoryInfo {
+            total,
+            free,
             available,
             stotal,
             sfree,
         }
     }
+
+    pub fn total(&self) -> f64 {
+        to_gb(self.total)
+    }
+
+    pub fn free(&self) -> f64 {
+        to_gb(self.free)
+    }
+
+    pub fn available(&self) -> f64 {
+        to_gb(self.available)
+    }
+
+    pub fn ratio(&self) -> f64 {
+        (self.total - self.available) as f64 / self.total as f64
+    }
+}
+
+pub fn to_gb(kb: KB) -> f64 {
+    kb as f64 / KB_TO_GB as f64
 }
 
 /// Reads the contents inside /proc/meminfo
