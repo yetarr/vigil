@@ -50,7 +50,11 @@ pub fn parse_mem(cont: &str) -> MemoryInfo {
 
     for ln in cont.lines() {
         let (key, value) = ln.split_once(':').expect("split memory key-value");
-        let mem: usize = value.trim().split(' ').next().expect("split memory value").parse()
+        let mem = value.trim()
+            .split(' ')
+            .next()
+            .expect("split memory value")
+            .parse::<usize>()
             .expect("parse memory value");
 
         match key {

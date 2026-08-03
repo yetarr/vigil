@@ -1,4 +1,4 @@
-use vigil::data::{memory, cpu};
+use vigil::data::{cpu, memory, process};
 use vigil::Result;
 
 fn main() -> Result<()> {
@@ -7,5 +7,7 @@ fn main() -> Result<()> {
     println!("{:?}", info);
     let cpu_usg = cpu::CpuInfo::usg_perc()?;
     println!("cpu: {:.1}%", cpu_usg);
+    let processes = process::get_processes()?;
+    println!("processes:\n\t{:?}", processes);
     Ok(())
 }
