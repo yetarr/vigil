@@ -1,5 +1,5 @@
-use std::io::Result;
 use vigil::data::{memory, cpu};
+use vigil::Result;
 
 fn main() -> Result<()> {
     let cont = memory::read_mem_file()?;

@@ -1,4 +1,9 @@
-use std::{fs::File, io::{Read, Result}, thread::sleep, time::Duration};
+use std::fs::{File};
+use std::io::Read;
+use std::thread::sleep;
+use std::time::Duration;
+
+use crate::{Result, error::VigilError};
 
 const CPU_STAT_PATH: &str = "/proc/stat";
 const DELTA_WAIT_TIME_MILIS: u64 = 1000;
@@ -61,6 +66,11 @@ impl CpuInfo {
 
         let delta_t = (t2 - t1) as f64;
         let delta_i = (i2 - i1) as f64;
+
+        if delta_t == 0.0 {
+            return Err(VigilError::ZeroDelta);
+        }
+        
         Ok(100.0 * (1.0 - (delta_i / delta_t)))
     }
 }
@@ -84,13 +94,12 @@ pub fn read_stat_file() -> Result<String> {
 /// Instance of CpuInfo
 pub fn parse_stat(cont: &str) -> CpuInfo {
     let mut data = [0usize; 10];
-    let cont = cont.lines().nth(0).expect("get first line of stat: UNKNOWN FORMAT");
-    if !cont.starts_with("cpu"){
+    let line = cont.lines().next().expect("get first line of stat: UNKNOWN FORMAT");
+    if !line.starts_with("cpu") {
         panic!("parse stat file: UNKNOWN FORMAT");
     }
 
-    let values = cont.replace("cpu", " ");
-    for (i, val) in values.trim().split(" ").enumerate() {
+    for (i, val) in line.trim_start_matches("cpu").split_whitespace().enumerate() {
         data[i] = val.parse().expect("parse stat value");
     }
     CpuInfo::new(data)

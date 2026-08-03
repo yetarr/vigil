@@ -1,5 +1,7 @@
 use std::fs::{File};
-use std::io::{Read, Result};
+use std::io::Read;
+
+use crate::Result;
 
 const MEM_INFO_PATH: &str = "/proc/meminfo";
 
