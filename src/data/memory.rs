@@ -1,21 +1,21 @@
 use std::fs::{File};
 use std::io::Read;
 
-use crate::Result;
+use crate::{Result, KB};
 
 const MEM_INFO_PATH: &str = "/proc/meminfo";
 
-#[derive(Debug)]
+#[derive(Debug)] 
 pub struct MemoryInfo {
-    total: usize,
-    free: usize,
-    available: usize,
-    stotal: usize,
-    sfree: usize,
+    total: KB,
+    free: KB,
+    available: KB,
+    stotal: KB,
+    sfree: KB,
 }
 
 impl MemoryInfo {
-    fn new(total: usize, free: usize, available: usize, stotal: usize, sfree: usize) -> Self {
+    fn new(total: KB, free: KB, available: KB, stotal: KB, sfree: KB) -> Self {
         MemoryInfo { 
             total, 
             free, 
@@ -54,7 +54,7 @@ pub fn parse_mem(cont: &str) -> MemoryInfo {
             .split(' ')
             .next()
             .expect("split memory value")
-            .parse::<usize>()
+            .parse::<KB>()
             .expect("parse memory value");
 
         match key {

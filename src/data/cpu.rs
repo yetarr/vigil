@@ -3,26 +3,26 @@ use std::io::Read;
 use std::thread::sleep;
 use std::time::Duration;
 
-use crate::{Result, error::VigilError};
+use crate::{Result, error::VigilError, Jiffy};
 
 const CPU_STAT_PATH: &str = "/proc/stat";
 const DELTA_WAIT_TIME_MILIS: u64 = 1000;
 
 pub struct CpuInfo {
-    user: usize,
-    nice: usize,
-    system: usize,
-    idle: usize,
-    iowait: usize,
-    irq: usize,
-    softirq: usize,
-    steal: usize,
-    guest: usize,
-    guest_nice: usize,
+    user: Jiffy,
+    nice: Jiffy,
+    system: Jiffy,
+    idle: Jiffy,
+    iowait: Jiffy,
+    irq: Jiffy,
+    softirq: Jiffy,
+    steal: Jiffy,
+    guest: Jiffy,
+    guest_nice: Jiffy,
 }
 
 impl CpuInfo {
-    fn new(data: [usize; 10]) -> Self {
+    fn new(data: [Jiffy; 10]) -> Self {
         CpuInfo {
             user: data[0],
             nice: data[1],
@@ -38,13 +38,13 @@ impl CpuInfo {
     }
 
     /// Returns the total time of the cpu
-    fn total(&self) -> usize {
+    fn total(&self) -> Jiffy {
         self.user + self.nice + self.system + self.idle + self.iowait +
         self.irq + self.softirq + self.steal + self.guest + self.guest_nice
     }
 
     /// Returns the total idle time of the cpu
-    fn idle(&self) -> usize {
+    fn idle(&self) -> Jiffy {
         self.idle + self.iowait
     }
 
@@ -93,14 +93,19 @@ pub fn read_stat_file() -> Result<String> {
 /// # Returns
 /// Instance of CpuInfo
 pub fn parse_stat(cont: &str) -> CpuInfo {
-    let mut data = [0usize; 10];
-    let line = cont.lines().next().expect("get first line of stat: UNKNOWN FORMAT");
+    let mut data = [0; 10];
+    let line = cont
+        .lines()
+        .next()
+        .expect("get first line of stat: UNKNOWN FORMAT");
     if !line.starts_with("cpu") {
         panic!("parse stat file: UNKNOWN FORMAT");
     }
 
     for (i, val) in line.trim_start_matches("cpu").split_whitespace().enumerate() {
-        data[i] = val.parse().expect("parse stat value");
+        data[i] = val
+            .parse::<Jiffy>()
+            .expect("parse stat value");
     }
     CpuInfo::new(data)
 }
